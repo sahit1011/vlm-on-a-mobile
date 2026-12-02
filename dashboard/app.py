@@ -392,8 +392,9 @@ def warm(image: UploadFile = File(...), prep: int = Form(None)):
 @app.post("/api/infer_stream")
 def infer_stream(image: UploadFile = File(...), question: str = Form(...),
                  max_tokens: int = Form(64), cached: int = Form(0),
-                 prep: int = Form(None)):
-    """Same as /api/infer but streams SSE: token events live, then a done record."""
+                 prep: int = Form(None), live: int = Form(0)):
+    """Same as /api/infer but streams SSE: token events live, then a done record.
+    live=1 marks a camera frame from the live-analysis loop in the ledger."""
     if not state["ready"]:
         return JSONResponse({"error": "start a server first"}, status_code=409)
     UPLOADS.mkdir(parents=True, exist_ok=True)
@@ -476,6 +477,7 @@ def infer_stream(image: UploadFile = File(...), question: str = Form(...),
             "device": "mac" if state["engine"] == "mac" else "phone",
             "runtime": ENGINES.get(state["engine"], {}).get("runtime"),
             "imt": state["imt"], "threads": state["threads"], "cached": bool(cached),
+            "live": bool(live),
             "image": path.name, "question": question, "answer": "".join(pieces).strip(),
             "correct": None,
             "enc_backend": state.get("enc_backend"), "dec_backend": state.get("dec_backend"),
